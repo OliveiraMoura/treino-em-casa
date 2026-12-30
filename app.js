@@ -326,6 +326,7 @@ const Player = {
   close() {
     this.active = this.running = false; this.stopClock(); Wake.off(); if (Sound.ctx) Sound.release();
     this.el.hidden = true; this.el.innerHTML = ''; document.body.classList.remove('training'); $('#shell').inert = false; render();
+    if (pendingUpdate) promptUpdate();
   }
 };
 Player.el.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) Player.act(b.dataset.p); });
@@ -435,7 +436,7 @@ const TABS = { treino: 'Treino', exercicios: 'Exercícios', historico: 'Históri
 const seg = (name, opts, cur, cls = '') => `<div class="seg ${cls}">${opts.map(([v, l, sub]) => `<label><input type="radio" name="${name}" value="${v}" ${String(cur) === String(v) ? 'checked' : ''}><span>${l}${sub ? `<small>${sub}</small>` : ''}</span></label>`).join('')}</div>`;
 const toggle = (name, on, title, sub) => `<label class="switch"><input type="checkbox" role="switch" name="${name}" ${on ? 'checked' : ''}><span class="grow"><b>${title}</b>${sub ? `<br><span class="muted small">${sub}</span>` : ''}</span></label>`;
 const thumb = e => `<span class="thumb">${Figure.svg(e, { animated: false, label: false })}</span>`;
-const exButton = (e, sub) => `<button class="exbtn" data-ex="${e.id}">${thumb(e)}<span class="grow"><b>${e.name}</b><span class="muted small">${sub ?? tags(e)}</span></span></button>`;
+const exButton = (e, sub) => `<button class="exbtn" data-ex="${e.id}">${thumb(e)}<span class="grow"><b>${esc(e.name)}</b><span class="muted small">${esc(sub ?? tags(e))}</span></span></button>`;
 let calMonth = null, calDay = null, libFilter = 'todos', deferredInstall = null, offlineReady = false;
 
 const Views = {
@@ -443,7 +444,7 @@ const Views = {
     const o = state.options, p = state.plan, days = doneDays(), now = new Date(), s = streaks(days), today = dateKey(now);
     const monday = addDays(now, -((now.getDay() + 6) % 7)), lv = LEVELS[p.level];
     const block = (title, sub, ids, part) => `<div><div class="block-title"><h3>${title}</h3><span class="muted small">${sub}</span></div><ul class="exlist">${ids.map((id, i) =>
-      `<li>${exButton(EX[id])}<button class="iconbtn" data-swap="${part},${i}" aria-label="Trocar ${EX[id].name}">${icon('swap')}</button></li>`).join('')}</ul></div>`;
+      `<li>${exButton(EX[id])}<button class="iconbtn" data-swap="${part},${i}" aria-label="Trocar ${esc(EX[id].name)}">${icon('swap')}</button></li>`).join('')}</ul></div>`;
     return `<header class="head"><h1>${days.has(today) ? 'Treino de hoje feito' : 'Monte seu treino'}</h1><p class="muted">Só com o peso do corpo, no seu espaço.</p></header>
     <div class="home"><div class="stack">
       <section class="card stack" aria-label="Sua semana"><div class="streak"><span class="num">${s.now}</span><span>${s.now === 1 ? 'dia em sequência' : 'dias em sequência'}</span></div>
@@ -569,9 +570,33 @@ $('#view').addEventListener('change', async e => {
 });
 $('#file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importBackup(f); });
 
+let pendingUpdate = false;
+async function promptUpdate() {
+  if (Player.active) { pendingUpdate = true; return; }
+  pendingUpdate = false;
+  const r = await ask({
+    title: 'Nova versão disponível',
+    text: 'O app foi atualizado. Recarregue para usar a versão mais recente.',
+    buttons: [['reload', 'Atualizar agora', 'primary'], ['later', 'Depois', '']]
+  });
+  if (r === 'reload') location.reload();
+}
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; if (currentTab() === 'ajustes') render(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => { offlineReady = true; if (currentTab() === 'ajustes' && !Player.active) render(); }).catch(() => {});
+  const hadController = !!navigator.serviceWorker.controller;
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || refreshing) return;
+    refreshing = true;
+    promptUpdate();
+  });
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    reg.update().catch(() => {});
+    return navigator.serviceWorker.ready;
+  }).then(() => {
+    offlineReady = true;
+    if (currentTab() === 'ajustes' && !Player.active) render();
+  }).catch(() => {});
 }
 navigator.storage?.persist?.().catch(() => {});
 render(); checkReminder();

@@ -1,6 +1,6 @@
 'use strict';
 /* Guarda o app inteiro no aparelho. Ao mudar qualquer arquivo, troque o número da versão. */
-const PREFIX = 'treino-em-casa-', CACHE = PREFIX + '1';
+const PREFIX = 'treino-em-casa-', CACHE = PREFIX + '2';
 const FILES = ['./', 'index.html', 'styles.css', 'tema.js', 'figure.js', 'exercises.js', 'app.js', 'worker.js',
   'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
