@@ -9,6 +9,7 @@ const Figure = (() => {
   const lerp = (a, b, u) => a + (b - a) * u;
   const f1 = n => (Math.round(n * 10) / 10).toString();
   const pt = p => f1(p[0]) + ',' + f1(p[1]);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
   const SIDE = { h: [100, 81.3], t: 0, c: 0, a: { p: 6, r: 34 }, b: { p: -4, r: 34 }, fa: [102, 135], fb: [97, 135],
     ka: 1, kb: 1, ea: -1, eb: -1, ta: 0, tb: 0 };
@@ -53,13 +54,28 @@ const Figure = (() => {
     const la = limb('fa', THIGH, SHIN, p.ka), lb = limb('fb', THIGH, SHIN, p.kb);
     const aa = limb('a', UPPER, FORE, p.ea), ab = limb('b', UPPER, FORE, p.eb);
     const foot = (e, ang) => { const l = front ? 6 : 9; return [e, [e[0] + Math.cos(rad(ang)) * l, e[1] + Math.sin(rad(ang)) * l]]; };
-    const poly = a => a.map(pt).join(' ');
-    out.legA = poly(la); out.legB = poly(lb); out.armA = poly(aa); out.armB = poly(ab);
-    out.footA = poly(foot(la[2], p.ta)); out.footB = poly(foot(lb[2], p.tb));
+    const seg = (a, b) => `${pt(a)} ${pt(b)}`;
+    const cut = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+    out.shortsA = seg(la[0], cut(la[0], la[1], .62)); out.shortsB = seg(lb[0], cut(lb[0], lb[1], .62));
+    out.thighA = seg(la[0], la[1]); out.shinA = seg(la[1], la[2]);
+    out.thighB = seg(lb[0], lb[1]); out.shinB = seg(lb[1], lb[2]);
+    out.upperA = seg(aa[0], aa[1]); out.foreA = seg(aa[1], aa[2]);
+    out.upperB = seg(ab[0], ab[1]); out.foreB = seg(ab[1], ab[2]);
+    out.kneeA = la[1]; out.kneeB = lb[1]; out.elbowA = aa[1]; out.elbowB = ab[1];
+    out.footA = seg(...foot(la[2], p.ta)); out.footB = seg(...foot(lb[2], p.tb));
     const c = Math.cos(rad(p.t)), s = Math.sin(rad(p.t));
     const mid = [(p.h[0] + r.neck[0]) / 2 - c * p.c * 2, (p.h[1] + r.neck[1]) / 2 - s * p.c * 2];
     out.torso = `M${pt(p.h)} Q${pt(mid)} ${pt(r.neck)}`;
     out.head = [r.neck[0] + Math.sin(rad(p.n)) * NECK, r.neck[1] - Math.cos(rad(p.n)) * NECK];
+    out.neck = seg(r.neck, out.head);
+    out.eye = front ? [out.head[0] - 2.6, out.head[1] - 0.5] : [out.head[0] + Math.cos(rad(p.n)) * 4.2, out.head[1] + Math.sin(rad(p.n)) * 4.2];
+    out.eye2 = front ? [out.head[0] + 2.6, out.head[1] - 0.5] : null;
+    const minX = Math.min(p.h[0], r.neck[0], la[2][0], lb[2][0], aa[2][0], ab[2][0]);
+    const maxX = Math.max(p.h[0], r.neck[0], la[2][0], lb[2][0], aa[2][0], ab[2][0]);
+    const lowY = Math.max(la[2][1], lb[2][1], p.h[1]);
+    const lift = Math.max(0, 135 - lowY);
+    out.shadowCx = f1((minX + maxX) / 2);
+    out.shadowRx = f1(Math.max(14, Math.min(46, (maxX - minX) * 0.45 + 12 - lift * 0.25)));
     return out;
   }
 
@@ -89,14 +105,18 @@ const Figure = (() => {
     const fr = animated ? frames(an) : [shapes(blend(...Array(2).fill(poses(an)[an.thumb ?? 1]), 0, an.front), an.front)];
     const anim = (attr, get) => animated ? `<animate attributeName="${attr}" dur="${an.dur}s" repeatCount="indefinite" values="${fr.map(get).join(';')}"/>` : '';
     const poly = (cls, key) => `<polyline class="${cls}" points="${fr[0][key]}">${anim('points', f => f[key])}</polyline>`;
+    const dot = (cls, r, key) => `<circle class="${cls}" r="${r}" cx="${f1(fr[0][key][0])}" cy="${f1(fr[0][key][1])}">${anim('cx', f => f1(f[key][0]))}${anim('cy', f => f1(f[key][1]))}</circle>`;
+    const leg = (depth, s) => poly(`limb thigh ${depth}`, `thigh${s}`) + poly(`limb shin ${depth}`, `shin${s}`) + poly(`shorts ${depth}`, `shorts${s}`) + dot(`joint ${depth}`, 2.2, `knee${s}`);
+    const arm = (depth, s) => poly(`limb arm upper ${depth}`, `upper${s}`) + poly(`limb arm fore ${depth}`, `fore${s}`) + dot(`joint ${depth}`, 1.9, `elbow${s}`);
     const torso = `<path class="torso${an.front ? ' wide' : ''}" d="${fr[0].torso}">${anim('d', f => f.torso)}</path>`;
-    const head = `<circle class="head" r="8.5" cx="${f1(fr[0].head[0])}" cy="${f1(fr[0].head[1])}">${anim('cx', f => f1(f.head[0]))}${anim('cy', f => f1(f.head[1]))}</circle>`;
-    const far = an.front ? 'near' : 'far';
+    const neck = poly('limb neck', 'neck');
+    const head = dot('head', 8, 'head') + dot('eye', 1.6, 'eye') + (an.front ? dot('eye', 1.6, 'eye2') : '');
+    const shadow = `<ellipse class="shadow" cy="141.5" ry="2.8" cx="${fr[0].shadowCx}" rx="${fr[0].shadowRx}">${anim('cx', f => f.shadowCx)}${anim('rx', f => f.shadowRx)}</ellipse>`;
     const body = an.front
-      ? poly('foot', 'footB') + poly('foot', 'footA') + poly('limb near', 'legB') + poly('limb near', 'legA') + torso + head + poly('limb arm', 'armB') + poly('limb arm', 'armA')
-      : poly('limb arm far', 'armB') + poly('foot far', 'footB') + poly('limb far', 'legB') + head + torso + poly('foot', 'footA') + poly('limb near', 'legA') + poly('limb arm', 'armA');
-    const a11y = label ? `role="img" aria-label="Ilustração: ${ex.name}"` : 'aria-hidden="true"';
-    return `<svg class="fig" viewBox="0 0 200 150" ${a11y}><g class="fig-body">${WALLS[an.wall] || ''}<line class="ground" x1="14" y1="140.5" x2="186" y2="140.5"/>${body}</g></svg>`;
+      ? poly('foot', 'footB') + poly('foot', 'footA') + leg('near', 'B') + leg('near', 'A') + neck + torso + head + arm('near', 'B') + arm('near', 'A')
+      : arm('far', 'B') + poly('foot far', 'footB') + leg('far', 'B') + neck + head + torso + poly('foot', 'footA') + leg('near', 'A') + arm('near', 'A');
+    const a11y = label ? `role="img" aria-label="Ilustração: ${esc(ex.name)}"` : 'aria-hidden="true"';
+    return `<svg class="fig" viewBox="0 0 200 150" ${a11y}><g class="fig-body">${WALLS[an.wall] || ''}<line class="ground" x1="14" y1="140.5" x2="186" y2="140.5"/>${shadow}${body}</g></svg>`;
   }
   return { svg };
 })();

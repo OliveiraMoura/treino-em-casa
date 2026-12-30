@@ -76,15 +76,25 @@ input[type="time"], select { min-height: 44px; padding: 6px 12px; border: 1.5px 
 input[type="time"]:disabled { opacity: .45; }
 
 /* Boneco */
-.fig { display: block; width: 100%; height: 100%; --f-near: var(--ink); --f-far: var(--far); --f-hot: var(--accent); }
+.fig { display: block; width: 100%; height: 100%; --f-near: var(--ink); --f-far: var(--far); --f-hot: var(--accent); --f-shorts: var(--good); --f-eye: var(--card); }
 .fig .limb { fill: none; stroke: var(--f-near); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
-.fig .arm { stroke-width: 7.5; }
+.fig .thigh { stroke-width: 10.5; }
+.fig .shorts { fill: none; stroke: var(--f-shorts); stroke-width: 12; stroke-linecap: round; }
+.fig .shorts.far { opacity: .55; }
+.fig .shin { stroke-width: 7.5; }
+.fig .arm.upper { stroke-width: 8.5; }
+.fig .arm.fore { stroke-width: 6.5; }
+.fig .neck { stroke-width: 5.5; }
 .fig .limb.far, .fig .foot.far { stroke: var(--f-far); }
-.fig .torso { fill: none; stroke: var(--f-hot); stroke-width: 15; stroke-linecap: round; }
+.fig .joint { fill: var(--f-eye); opacity: .75; }
+.fig .joint.far { opacity: .4; }
+.fig .torso { fill: none; stroke: var(--f-hot); stroke-width: 15.5; stroke-linecap: round; }
 .fig .torso.wide { stroke-width: 22; }
 .fig .head { fill: var(--f-near); }
+.fig .eye { fill: var(--f-eye); }
 .fig .foot { fill: none; stroke: var(--f-hot); stroke-width: 7; stroke-linecap: round; }
 .fig .ground { stroke: var(--f-far); stroke-width: 1.5; stroke-linecap: round; }
+.fig .shadow { fill: var(--f-near); opacity: .16; }
 .fig .wall { fill: var(--f-far); opacity: .6; }
 .fig.flip .fig-body { transform: translateX(200px) scaleX(-1); }
 
@@ -167,7 +177,7 @@ dialog .actions { display: grid; gap: 10px; }
 .p-bar { height: 8px; border-radius: 4px; background: rgb(255 255 255 / .28); overflow: hidden; }
 .p-bar i { display: block; height: 100%; width: 100%; background: #fff; transform-origin: left; transform: scaleX(0); }
 .p-stage { grid-area: stage; min-height: 0; position: relative; }
-.p-stage .fig { position: absolute; inset: 0; --f-near: #fff; --f-far: rgb(255 255 255 / .42); --f-hot: #ffd0a8; }
+.p-stage .fig { position: absolute; inset: 0; --f-near: #fff; --f-far: rgb(255 255 255 / .42); --f-hot: #ffd0a8; --f-shorts: rgb(15 21 30 / .55); --f-eye: #16202e; }
 #player[data-phase="rest"] .p-stage .fig { --f-hot: #a9e6e6; }
 #player[data-phase="cool"] .p-stage .fig { --f-hot: #c9c7ff; }
 .p-info { grid-area: info; display: grid; gap: 6px; justify-items: center; text-align: center; }
@@ -185,7 +195,7 @@ dialog .actions { display: grid; gap: 10px; }
 .p-controls .main svg { width: 38px; height: 38px; }
 .p-status { min-height: 1.4em; font-size: .85rem; }
 .p-done { grid-row: 1 / -1; align-self: center; justify-self: center; display: grid; gap: 18px; text-align: center; max-width: 420px; width: 100%; }
-.p-done .fig { height: 34dvh; --f-near: #fff; --f-far: rgb(255 255 255 / .42); --f-hot: #a9e6e6; }
+.p-done .fig { height: 34dvh; --f-near: #fff; --f-far: rgb(255 255 255 / .42); --f-hot: #a9e6e6; --f-shorts: rgb(15 21 30 / .55); --f-eye: #16202e; }
 .p-done .btn { border: 0; background: #fff; color: #16202e; }
 .p-left { white-space: nowrap; }
 body.training { overflow: hidden; }
